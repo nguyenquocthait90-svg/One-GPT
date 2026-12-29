@@ -1,0 +1,50 @@
+services:
+  one-gpt-app:
+    build:
+      context: ..
+      dockerfile: blueprint/Dockerfile
+    container_name: one-gpt-onprem
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      REDIS_URL: redis://one-gpt-redis:6379
+      DATABASE_URL: postgres://onegpt:${POSTGRES_PASSWORD:-change_me}@one-gpt-db:5432/onegpt
+    depends_on:
+      one-gpt-redis:
+        condition: service_healthy
+      one-gpt-db:
+        condition: service_healthy
+
+  one-gpt-redis:
+    image: redis:7-alpine
+    container_name: one-gpt-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  one-gpt-db:
+    image: postgres:16-alpine
+    container_name: one-gpt-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: onegpt
+      POSTGRES_USER: onegpt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
+    volumes:
+      - one_gpt_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U onegpt -d onegpt"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  one_gpt_pgdata:

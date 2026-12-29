@@ -1,0 +1,280 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: #ffffff;
+    color: #0f172a;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  html[data-theme="dark"],
+  html[data-theme="dark"] body,
+  html[data-theme="dark"] #root {
+    background-color: #0b1120;
+    color: #f1f5f9;
+    color-scheme: dark;
+  }
+
+  ::selection {
+    background-color: #dbeafe;
+    color: #0f172a;
+  }
+
+  html[data-theme="dark"] ::selection {
+    background-color: #1d4ed8;
+    color: #ffffff;
+  }
+}
+
+/* Smart Dark Mode surface mapping for hyper-personalized UX */
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-white\/60,
+html[data-theme="dark"] .bg-white\/70,
+html[data-theme="dark"] .bg-white\/80,
+html[data-theme="dark"] .bg-white\/85,
+html[data-theme="dark"] .bg-white\/90 {
+  background-color: #111827 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#FFFFFF\] {
+  background-color: #0b1120 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#F8FAFC\] {
+  background-color: #0f172a !important;
+}
+
+html[data-theme="dark"] .bg-\[\#F4F5F7\],
+html[data-theme="dark"] .bg-\[\#F1F5F9\] {
+  background-color: #0b1120 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#E2E8F0\] {
+  background-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .bg-\[\#DBEAFE\] {
+  background-color: rgba(37, 99, 235, 0.24) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#EFF6FF\] {
+  background-color: rgba(37, 99, 235, 0.16) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#FDF6F0\],
+html[data-theme="dark"] .bg-\[\#FAE9DC\] {
+  background-color: rgba(220, 38, 38, 0.14) !important;
+}
+
+html[data-theme="dark"] .border-\[\#E5C9B4\] {
+  border-color: rgba(248, 113, 113, 0.35) !important;
+}
+
+html[data-theme="dark"] .text-\[\#7C2D12\],
+html[data-theme="dark"] .text-\[\#7C2D12\]\/90,
+html[data-theme="dark"] .text-\[\#9A3412\] {
+  color: #fecaca !important;
+}
+
+html[data-theme="dark"] .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+
+html[data-theme="dark"] .border-emerald-200 {
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+html[data-theme="dark"] .text-emerald-600 {
+  color: #6ee7b7 !important;
+}
+
+html[data-theme="dark"] .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+}
+
+html[data-theme="dark"] .border-rose-200 {
+  border-color: rgba(251, 113, 133, 0.35) !important;
+}
+
+html[data-theme="dark"] .text-rose-600 {
+  color: #fda4af !important;
+}
+
+html[data-theme="dark"] .border-\[\#E2E8F0\],
+html[data-theme="dark"] .border-\[\#CBD5E1\] {
+  border-color: #1f2937 !important;
+}
+
+html[data-theme="dark"] .border-\[\#DBEAFE\],
+html[data-theme="dark"] .border-\[\#93C5FD\] {
+  border-color: rgba(96, 165, 250, 0.5) !important;
+}
+
+html[data-theme="dark"] .text-\[\#0F172A\],
+html[data-theme="dark"] .text-\[\#1E293B\],
+html[data-theme="dark"] .text-\[\#1C2E4A\],
+html[data-theme="dark"] .text-\[\#353A44\] {
+  color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] .text-\[\#334155\],
+html[data-theme="dark"] .text-\[\#475569\],
+html[data-theme="dark"] .text-\[\#4E5563\],
+html[data-theme="dark"] .text-\[\#516582\] {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .text-\[\#64748B\],
+html[data-theme="dark"] .text-\[\#727885\],
+html[data-theme="dark"] .text-\[\#7D8492\] {
+  color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .text-\[\#2563EB\],
+html[data-theme="dark"] .text-\[\#1D4ED8\],
+html[data-theme="dark"] .text-\[\#1E3A8A\],
+html[data-theme="dark"] .text-\[\#1E40AF\] {
+  color: #60a5fa !important;
+}
+
+html[data-theme="dark"] .text-\[\#16A34A\],
+html[data-theme="dark"] .text-\[\#2F7A6F\] {
+  color: #4ade80 !important;
+}
+
+html[data-theme="dark"] .text-\[\#854D0E\],
+html[data-theme="dark"] .text-\[\#B45309\] {
+  color: #fcd34d !important;
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#F1F5F9\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#E2E8F0\]:hover,
+html[data-theme="dark"] .hover\:bg-white:hover,
+html[data-theme="dark"] .hover\:bg-white\/70:hover {
+  background-color: #1f2937 !important;
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#DBEAFE\]:hover {
+  background-color: rgba(37, 99, 235, 0.28) !important;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #64748b;
+}
+
+/* Keep solid dark primary buttons legible in dark mode */
+html[data-theme="dark"] button.bg-\[\#0F172A\] {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="dark"] button.bg-\[\#0F172A\]:hover {
+  background-color: #1d4ed8 !important;
+}
+
+@keyframes one-pulse-ring {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.25;
+  }
+}
+
+@keyframes one-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.animate-one-pulse {
+  transform-origin: center;
+  animation: one-pulse-ring 2s ease-in-out infinite;
+}
+
+.animate-one-float {
+  animation: one-float 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-one-pulse,
+  .animate-one-float {
+    animation: none;
+  }
+}
+
+/* Refined minimalist scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background-color: #334155;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+/* Polished textbook math rendering (KaTeX) */
+.prose-one .katex {
+  font-size: 1.04em;
+  color: inherit;
+}
+
+.prose-one .katex-display {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+}
+
+html[data-theme="dark"] .prose-one .katex-display {
+  border-color: #1f2937;
+  background-color: #111827;
+  color: #f8fafc;
+}
+
+.prose-one .katex-display > .katex {
+  white-space: nowrap;
+}
+

@@ -1,0 +1,6 @@
+{
+  "name": "One GPT",
+  "description": "One GPT — Nền tảng trợ lý AI đa năng hiện đại cho Giáo dục, Kinh doanh và Công nghệ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

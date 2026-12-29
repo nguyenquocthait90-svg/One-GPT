@@ -1,0 +1,283 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 6 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSessionId(id) {
+      return id is string && id.size() >= 8 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidSession(data) {
+      return data.keys().hasAll([
+          'sessionId', 'visitorId', 'ownerUid', 'accountEmail',
+          'accountName', 'accountPhoto', 'isGoogleAccount',
+          'title', 'persona', 'messageCount', 'lastMessagePreview',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'sessionId', 'visitorId', 'ownerUid', 'accountEmail',
+          'accountName', 'accountPhoto', 'isGoogleAccount',
+          'title', 'persona', 'messageCount', 'lastMessagePreview',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidSessionId(data.sessionId) &&
+        isValidSessionId(data.visitorId) &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        data.accountEmail is string && data.accountEmail.size() <= 160 &&
+        data.accountName is string && data.accountName.size() >= 1 && data.accountName.size() <= 80 &&
+        data.accountPhoto is string && data.accountPhoto.size() <= 512 &&
+        data.isGoogleAccount is bool &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.persona in ['pro', 'chaos', 'serious'] &&
+        data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 5000 &&
+        data.lastMessagePreview is string && data.lastMessagePreview.size() <= 240 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSessionIdentityCreate(data) {
+      return (
+        isSignedIn() &&
+        data.isGoogleAccount == true &&
+        data.ownerUid == request.auth.uid &&
+        data.accountEmail is string &&
+        data.accountEmail == request.auth.token.email
+      ) || (
+        !isSignedIn() &&
+        data.isGoogleAccount == false &&
+        data.ownerUid == '' &&
+        data.accountEmail == ''
+      );
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll([
+          'messageId', 'sessionId', 'visitorId',
+          'role', 'content', 'minionMood', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'messageId', 'sessionId', 'visitorId',
+          'role', 'content', 'minionMood', 'createdAt'
+        ]) &&
+        isValidId(data.messageId) &&
+        isValidSessionId(data.sessionId) &&
+        isValidSessionId(data.visitorId) &&
+        data.role in ['user', 'assistant'] &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 32000 &&
+        data.minionMood is string && data.minionMood.size() <= 40 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidParticipant(data) {
+      return data.keys().hasAll([
+          'participantId', 'displayName', 'accountPhoto',
+          'isGoogleAccount', 'ownerUid', 'joinedAt', 'lastActiveAt'
+        ]) &&
+        data.keys().hasOnly([
+          'participantId', 'displayName', 'accountPhoto',
+          'isGoogleAccount', 'ownerUid', 'joinedAt', 'lastActiveAt'
+        ]) &&
+        isValidSessionId(data.participantId) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.accountPhoto is string && data.accountPhoto.size() <= 512 &&
+        data.isGoogleAccount is bool &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        data.joinedAt is timestamp &&
+        data.lastActiveAt is timestamp;
+    }
+
+    function isValidParticipantIdentityCreate(participantId, data) {
+      return (
+        isSignedIn() &&
+        participantId == ('g_' + request.auth.uid) &&
+        data.isGoogleAccount == true &&
+        data.ownerUid == request.auth.uid
+      ) || (
+        !isSignedIn() &&
+        participantId.matches('^vis_[a-zA-Z0-9_\\-]+$') &&
+        data.isGoogleAccount == false &&
+        data.ownerUid == '' &&
+        data.accountPhoto == ''
+      );
+    }
+
+    match /participants/{participantId} {
+      // PII-free public roster: bounded list queries only (no email or session data stored)
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+
+      allow get: if isValidSessionId(participantId);
+
+      allow create: if isValidSessionId(participantId) &&
+        isValidParticipant(incoming()) &&
+        incoming().participantId == participantId &&
+        incoming().joinedAt == request.time &&
+        incoming().lastActiveAt == request.time &&
+        isValidParticipantIdentityCreate(participantId, incoming());
+
+      allow update: if isValidSessionId(participantId) &&
+        isValidParticipant(incoming()) &&
+        incoming().participantId == existing().participantId &&
+        incoming().joinedAt == existing().joinedAt &&
+        incoming().lastActiveAt == request.time && (
+          // Action 1: Signed-in Google user updates their own canonical participant entry
+          (
+            isSignedIn() &&
+            participantId == ('g_' + request.auth.uid) &&
+            existing().isGoogleAccount == true &&
+            existing().ownerUid == request.auth.uid &&
+            incoming().isGoogleAccount == true &&
+            incoming().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'accountPhoto', 'lastActiveAt'
+            ])
+          ) ||
+          // Action 2: Unauthenticated guest updates their own visitor display name / activity
+          (
+            !isSignedIn() &&
+            participantId.matches('^vis_[a-zA-Z0-9_\\-]+$') &&
+            existing().isGoogleAccount == false &&
+            existing().ownerUid == '' &&
+            incoming().isGoogleAccount == false &&
+            incoming().ownerUid == '' &&
+            incoming().accountPhoto == '' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'lastActiveAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    match /sessions/{sessionId} {
+      // Strictly private per-account: Google users can list ONLY their own sessions; no admin global list access
+      allow list: if isSignedIn() && existing().ownerUid == request.auth.uid;
+
+      // Direct get: strictly owning Google user or unauthenticated guest session (no PII) by exact sessionId
+      allow get: if isValidSessionId(sessionId) && (
+        (isSignedIn() && existing().ownerUid == request.auth.uid) ||
+        (existing().isGoogleAccount == false && existing().ownerUid == '')
+      );
+
+      // Create: Open to guests (no login required) and signed-in Google users with strict identity check
+      allow create: if isValidSessionId(sessionId) &&
+        isValidSession(incoming()) &&
+        incoming().sessionId == sessionId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidSessionIdentityCreate(incoming());
+
+      // Update: Validation blueprint wraps all actions; immutable fields locked; strictly owner-only
+      allow update: if isValidSessionId(sessionId) &&
+        isValidSession(incoming()) &&
+        incoming().sessionId == existing().sessionId &&
+        incoming().visitorId == existing().visitorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Signed-in Google owner updates chat metadata
+          (
+            isSignedIn() &&
+            existing().ownerUid == request.auth.uid &&
+            incoming().ownerUid == existing().ownerUid &&
+            incoming().accountEmail == existing().accountEmail &&
+            incoming().isGoogleAccount == existing().isGoogleAccount &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'persona', 'messageCount', 'lastMessagePreview',
+              'updatedAt', 'accountName', 'accountPhoto'
+            ])
+          ) ||
+          // Action 2: Unauthenticated guest updates their own guest session metadata
+          (
+            !isSignedIn() &&
+            existing().isGoogleAccount == false &&
+            existing().ownerUid == '' &&
+            incoming().ownerUid == '' &&
+            incoming().accountEmail == '' &&
+            incoming().isGoogleAccount == false &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'persona', 'messageCount', 'lastMessagePreview',
+              'updatedAt', 'accountName'
+            ])
+          ) ||
+          // Action 3: Guest optionally signs in with Google and claims their existing guest session
+          (
+            isSignedIn() &&
+            existing().isGoogleAccount == false &&
+            existing().ownerUid == '' &&
+            incoming().ownerUid == request.auth.uid &&
+            incoming().accountEmail == request.auth.token.email &&
+            incoming().isGoogleAccount == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerUid', 'accountEmail', 'accountName',
+              'accountPhoto', 'isGoogleAccount', 'updatedAt'
+            ])
+          )
+        );
+
+      // Delete: Allowed for signed-in session owner OR unauthenticated guest session (by exact sessionId)
+      allow delete: if isValidSessionId(sessionId) && (
+        (isSignedIn() && existing().ownerUid == request.auth.uid) ||
+        (existing().isGoogleAccount == false && existing().ownerUid == '')
+      );
+
+      match /messages/{messageId} {
+        allow list: if isValidSessionId(sessionId) &&
+          exists(/databases/$(database)/documents/sessions/$(sessionId)) && (
+            (isSignedIn() && get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerUid == request.auth.uid) ||
+            (get(/databases/$(database)/documents/sessions/$(sessionId)).data.isGoogleAccount == false &&
+             get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerUid == '')
+          );
+
+        allow get: if isValidSessionId(sessionId) && isValidId(messageId) &&
+          exists(/databases/$(database)/documents/sessions/$(sessionId)) && (
+            (isSignedIn() && get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerUid == request.auth.uid) ||
+            (get(/databases/$(database)/documents/sessions/$(sessionId)).data.isGoogleAccount == false &&
+             get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerUid == '')
+          );
+
+        allow create: if isValidSessionId(sessionId) &&
+          isValidId(messageId) &&
+          isValidMessage(incoming()) &&
+          incoming().messageId == messageId &&
+          incoming().sessionId == sessionId &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/sessions/$(sessionId)) &&
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.visitorId == incoming().visitorId && (
+            (isSignedIn() && get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerUid == request.auth.uid) ||
+            (!isSignedIn() &&
+             get(/databases/$(database)/documents/sessions/$(sessionId)).data.isGoogleAccount == false &&
+             get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerUid == '')
+          );
+
+        allow update: if false;
+
+        allow delete: if isValidSessionId(sessionId) && isValidId(messageId) &&
+          exists(/databases/$(database)/documents/sessions/$(sessionId)) && (
+            (isSignedIn() && get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerUid == request.auth.uid) ||
+            (get(/databases/$(database)/documents/sessions/$(sessionId)).data.isGoogleAccount == false &&
+             get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerUid == '')
+          );
+      }
+    }
+  }
+}
